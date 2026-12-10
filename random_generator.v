@@ -18,13 +18,31 @@ module random_generator (
     reg [5:0] cooldown;
 
     always @(posedge clk) begin
-        // TODO：初始化 LFSR，初始值不可為 0
-        // TODO：使用 XOR 及位移更新 LFSR
-        // TODO：設定特殊事件的冷卻時間
-        // TODO：判斷目前是否允許觸發事件
-        // TODO：根據隨機數決定是否觸發事件
-        // TODO：決定事件種類
-        // TODO：random_event 只維持一個 clock cycle
+        if (reset) begin
+            lfsr <= 16'hACE1;
+            cooldown <= 0;
+            random_event <= `NO_EVENT;
+        end else begin
+            lfsr <= {lfsr[14:0],
+                     lfsr[15] ^ lfsr[13] ^ lfsr[12] ^ lfsr[10]};
+            random_event <= `NO_EVENT;
+
+            if (start) begin
+                cooldown <= 0;
+            end else begin
+                if (tick_1s && game_active && cooldown != 0)
+                    cooldown <= cooldown - 1'b1;
+
+                if (tick_1s && game_active && state == `NORMAL &&
+                    cooldown == 0 && lfsr[3:0] == 4'b0000) begin
+                    if (lfsr[4])
+                        random_event <= `POWER_EVENT;
+                    else
+                        random_event <= `FREEZE_EVENT;
+                    cooldown <= 6'd8;
+                end
+            end
+        end
     end
 
 endmodule
