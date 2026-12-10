@@ -20,16 +20,41 @@ module game_timer (
     reg [2:0] previous_state;
 
     always @(posedge clk) begin
-        // TODO：reset 時初始化所有訊號
-        // TODO：遊戲開始時設定剩餘時間
-        // TODO：每秒將剩餘時間減 1
-        // TODO：遊戲時間歸零時設定 time_up
-        // TODO：偵測是否進入特殊事件狀態
-        // TODO：設定特殊事件的持續時間
-        // TODO：特殊事件進行時倒數
-        // TODO：事件時間結束時產生 event_done
-        // TODO：避免計時器溢位
-        // TODO：更新 previous_state
-    end
+    if (reset) begin
+        remaining_time <= 0;
+        event_time <= 0;
+        time_up <= 1'b0;
+        event_done <= 1'b0;
+        previous_state <= `IDLE;
+    end else begin
+        time_up <= 1'b0;
+        event_done <= 1'b0;
+        previous_state <= state;
 
+        if (start) begin
+            remaining_time <= `GAME_TIME;
+            event_time <= 0;
+        end else begin
+            if (game_active && tick_1s && remaining_time != 0) begin
+                remaining_time <= remaining_time - 1'b1;
+                if (remaining_time == 1)
+                    time_up <= 1'b1;
+            end
+
+            if (state == `FRENZY && previous_state != `FRENZY) begin
+                event_time <= `FRENZY_TIME;
+            end else if (state == `FREEZE && previous_state != `FREEZE) begin
+                event_time <= `FREEZE_TIME;
+            end else if (state == `FRENZY || state == `FREEZE) begin
+                if (tick_1s && event_time != 0) begin
+                    event_time <= event_time - 1'b1;
+                    if (event_time == 1)
+                        event_done <= 1'b1;
+                end
+            end else begin
+                event_time <= 0;
+            end
+        end
+    end
+    end
 endmodule
