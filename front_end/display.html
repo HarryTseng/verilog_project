@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f2">
+  <title>數位拔河｜即時戰況</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-page="display">
+  <main class="display-shell">
+    <header class="display-header">
+      <h1>數位拔河</h1>
+      <span id="connection-status" class="connection-label"><i></i><span>即時連線</span></span>
+      <span id="mode-badge" class="mode-badge">模擬模式</span>
+    </header>
+
+    <section class="arena panel">
+      <div class="arena-top">
+        <div>
+          <p class="eyebrow">目前狀態</p>
+          <h2 id="display-state">等待開始</h2>
+        </div>
+        <div class="large-timer"><small>剩餘時間</small><span id="display-time">60</span><small>秒</small></div>
+      </div>
+      <p id="display-event" class="event-label" role="status" aria-live="assertive"></p>
+      <div class="score-row">
+        <div class="team-score red-text">
+          <span class="team-name">紅隊</span>
+          <strong id="red-clicks">0</strong><small>點擊次數</small>
+        </div>
+        <div id="winner-banner" class="winner-banner"><strong>繩子在中央</strong></div>
+        <div class="team-score blue-text">
+          <span class="team-name">藍隊</span>
+          <strong id="blue-clicks">0</strong><small>點擊次數</small>
+        </div>
+      </div>
+      <div class="rope-visual">
+        <div class="display-rope-track" role="img" aria-label="拔河繩位置">
+          <span class="track-center"></span>
+          <span id="display-rope-marker" class="display-rope-marker"><i></i></span>
+        </div>
+        <div class="rope-labels"><span>紅隊終點</span><span>中央</span><span>藍隊終點</span></div>
+      </div>
+      <div class="arena-bottom">
+        <p id="hardware-error" class="message error-message"></p>
+        <span class="arena-coordinates">位置 <b id="display-position">100</b> / 200</span>
+      </div>
+    </section>
+
+    <section class="lower-grid">
+      <div class="panel teams-panel">
+        <div class="section-title"><div><p class="eyebrow">參賽隊伍</p><h2>隊員名單</h2></div>
+          <span id="player-count" class="count-badge">0 人</span></div>
+        <div class="team-columns">
+          <div class="team-list red-list"><h3><span>紅隊</span><b id="red-count">0</b></h3><ul id="red-players"></ul></div>
+          <div class="team-list blue-list"><h3><span>藍隊</span><b id="blue-count">0</b></h3><ul id="blue-players"></ul></div>
+        </div>
+      </div>
+      <aside class="panel join-panel-display">
+        <div class="section-title"><div><p class="eyebrow">加入遊戲</p><h2>掃描 QR Code</h2></div></div>
+        <img id="join-qr" src="/api/qrcode.svg" alt="掃描 QR Code 加入遊戲">
+        <p class="join-callout">用手機掃描加入</p>
+        <a id="join-url" class="join-url" href="/">載入加入網址…</a>
+        <div class="host-controls">
+          <button id="start-button" class="button button-primary" type="button">開始遊戲</button>
+          <button id="restart-button" class="button button-secondary hidden" type="button">重新開始</button>
+        </div>
+      </aside>
+    </section>
+
+    <section id="result-panel" class="panel result-panel hidden">
+      <p class="eyebrow">比賽結果</p>
+      <h2 id="result-title">遊戲結束</h2>
+      <p id="mvp-label" class="mvp-label"></p>
+      <div class="result-stats">
+        <span>紅隊違規 <strong id="red-violations">0</strong></span>
+        <span>藍隊違規 <strong id="blue-violations">0</strong></span>
+      </div>
+    </section>
+  </main>
+  <script src="/game.js" defer></script>
+</body>
+</html>

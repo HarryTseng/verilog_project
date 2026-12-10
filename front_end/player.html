@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f2">
+  <title>數位拔河｜玩家</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-page="player">
+  <main class="player-shell">
+    <header class="brand-row">
+      <h1>數位拔河</h1>
+      <span class="connection-label"><i></i>即時連線</span>
+    </header>
+
+    <section id="join-panel" class="panel join-panel">
+      <p class="eyebrow">加入遊戲</p>
+      <h2>準備好一起拔河了嗎？</h2>
+      <p class="muted">輸入暱稱，系統會自動幫你分隊。</p>
+      <form id="join-form">
+        <label for="nickname">你的暱稱</label>
+        <input id="nickname" name="nickname" maxlength="20" autocomplete="nickname"
+               placeholder="請輸入暱稱" required>
+        <button class="button button-primary full-width" type="submit">
+          加入遊戲
+        </button>
+      </form>
+      <p id="join-error" class="message error-message" role="status"></p>
+    </section>
+
+    <section id="play-panel" class="hidden">
+      <div class="welcome-row">
+        <div>
+          <p class="eyebrow">玩家</p>
+          <h2 id="player-name">玩家</h2>
+        </div>
+        <span id="player-team" class="team-badge">隊伍</span>
+      </div>
+
+      <div class="panel status-panel">
+        <div class="status-heading">
+          <span id="player-state" class="state-chip">等待開始</span>
+          <span class="timer"><span id="player-time">60</span><small>秒</small></span>
+        </div>
+        <p id="player-hint" class="muted">等待主持人開始遊戲。</p>
+        <div class="rope-track" role="img" aria-label="拔河繩位置">
+          <span class="rope-center"></span>
+          <span id="player-rope-marker" class="rope-marker"></span>
+        </div>
+        <div class="rope-labels"><span>紅隊終點</span><span id="player-position">中央 · 100</span><span>藍隊終點</span></div>
+      </div>
+
+      <button id="click-button" class="button tug-button" type="button" disabled>
+        <span id="click-label">準備拔河</span>
+      </button>
+
+      <div class="personal-stats">
+        <div class="stat-card"><span>點擊次數</span><strong id="player-clicks">0</strong></div>
+        <div class="stat-card"><span>紅燈違規</span><strong id="player-violations">0</strong></div>
+      </div>
+      <p id="player-error" class="message error-message" role="status"></p>
+    </section>
+  </main>
+  <script src="/game.js" defer></script>
+</body>
+</html>
