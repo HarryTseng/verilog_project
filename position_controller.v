@@ -22,46 +22,22 @@ module position_controller (
     reg signed [9:0] next_position;
 
     always @(*) begin
-        next_position = $signed({2'b00, position});
-
-        if (red_click && !blue_click)
-            next_position = next_position - pull_force;
-        else if (blue_click && !red_click)
-            next_position = next_position + pull_force;
+        // TODO：將 position 轉換為有號數
+        // TODO：紅隊點擊時減去 pull_force
+        // TODO：藍隊點擊時加上 pull_force
+        // TODO：處理雙方同時點擊的情況
+        // TODO：沒有點擊時維持原本位置
     end
 
     always @(posedge clk) begin
-        if (reset) begin
-            position <= `CENTER;
-            winner <= `NO_WINNER;
-            game_done <= 1'b0;
-        end else if (start) begin
-            position <= `CENTER;
-            winner <= `NO_WINNER;
-            game_done <= 1'b0;
-        end else if (game_active && !game_done) begin
-            if (time_up) begin
-                game_done <= 1'b1;
-                if (position < `CENTER)
-                    winner <= `RED_WIN;
-                else if (position > `CENTER)
-                    winner <= `BLUE_WIN;
-                else
-                    winner <= `DRAW;
-            end else if (red_click ^ blue_click) begin
-                if (next_position <= `RED_END) begin
-                    position <= `RED_END;
-                    winner <= `RED_WIN;
-                    game_done <= 1'b1;
-                end else if (next_position >= `BLUE_END) begin
-                    position <= `BLUE_END;
-                    winner <= `BLUE_WIN;
-                    game_done <= 1'b1;
-                end else begin
-                    position <= next_position[7:0];
-                end
-            end
-        end
+        // TODO：reset 時將位置設為 100
+        // TODO：開始新遊戲時清除上一場結果
+        // TODO：遊戲進行中才更新位置
+        // TODO：限制位置範圍為 0～200
+        // TODO：到達任一終點時判斷勝負
+        // TODO：時間結束時依照位置判斷勝負
+        // TODO：處理平手的情況
+        // TODO：遊戲結束後鎖定結果
     end
 
 endmodule

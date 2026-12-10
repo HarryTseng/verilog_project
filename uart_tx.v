@@ -28,15 +28,114 @@ module uart_tx #(
     reg [31:0] baud_counter;
     reg [7:0] data_buffer;
 
-    // TODO：初始化 FSM 及暫存器
-    // TODO：IDLE 時將 tx 維持為 1
-    // TODO：收到 tx_start 且未忙碌時儲存 tx_data
-    // TODO：開始傳送時設定 tx_busy
-    // TODO：傳送 Start Bit
-    // TODO：依照 LSB First 傳送 8 個位元
-    // TODO：傳送 Stop Bit
-    // TODO：傳送完成後清除 tx_busy
-    // TODO：產生 tx_done 脈衝
-    // TODO：返回 IDLE
+    always @(posedge clk or posedge reset) begin
+
+        if (reset) begin
+            state        <= IDLE;
+            bit_index    <= 0;
+            baud_counter <= 0;
+            data_buffer  <= 0;
+
+            tx      <= 1'b1;
+            tx_busy <= 1'b0;
+            tx_done <= 1'b0;
+        end
+
+        else begin
+
+            // 預設尚未完成傳送
+            tx_done <= 1'b0;
+
+            case (state)
+
+                // 等待傳送指令
+                IDLE: begin
+                    tx <= 1'b1;
+                    tx_busy <= 1'b0;
+                    baud_counter <= 0;
+                    bit_index <= 0;
+
+                    if (tx_start) begin
+
+                        // 保存這次要傳送的資料
+                        data_buffer <= tx_data;
+
+                        // 開始傳送 Start Bit
+                        tx <= 1'b0;
+                        tx_busy <= 1'b1;
+                        state <= START_BIT;
+                    end
+                end
+
+                // 維持 Start Bit 一個 bit 的時間
+                START_BIT: begin
+                    if (baud_counter == CLKS_PER_BIT - 1) begin
+                        baud_counter <= 0;
+
+                        // 開始傳送最低位元 D0
+                        tx <= data_buffer[0];
+                        state <= DATA_BITS;
+                    end
+                    else begin
+                        baud_counter <= baud_counter + 1;
+                    end
+                end
+
+                // 依序傳送 8 個資料位元
+                DATA_BITS: begin
+                    if (baud_counter == CLKS_PER_BIT - 1) begin
+                        baud_counter <= 0;
+
+                        if (bit_index == 3'd7) begin
+
+                            // 8 個資料位元已全部傳送
+                            bit_index <= 0;
+
+                            // 開始傳送 Stop Bit
+                            tx <= 1'b1;
+                            state <= STOP_BIT;
+                        end
+                        else begin
+
+                            // 傳送下一個資料位元
+                            bit_index <= bit_index + 1;
+                            tx <= data_buffer[bit_index + 1];
+                        end
+                    end
+                    else begin
+                        baud_counter <= baud_counter + 1;
+                    end
+                end
+
+                // 維持 Stop Bit 一個 bit 的時間
+                STOP_BIT: begin
+                    if (baud_counter == CLKS_PER_BIT - 1) begin
+                        baud_counter <= 0;
+                        state <= DONE;
+                    end
+                    else begin
+                        baud_counter <= baud_counter + 1;
+                    end
+                end
+
+                // 通知其他 Module 傳送完成
+                DONE: begin
+                    tx <= 1'b1;
+                    tx_busy <= 1'b0;
+                    tx_done <= 1'b1;
+                    state <= IDLE;
+                end
+
+                default: begin
+                    state <= IDLE;
+                    tx <= 1'b1;
+                    tx_busy <= 1'b0;
+                    baud_counter <= 0;
+                    bit_index <= 0;
+                end
+
+            endcase
+        end
+    end
 
 endmodule

@@ -22,10 +22,8 @@ module game_fsm (
 
     // Block 1：State Register
     always @(posedge clk) begin
-        if (reset)
-            state <= `IDLE;
-        else
-            state <= next_state;
+        // TODO：reset 時回到 IDLE
+        // TODO：更新目前狀態
     end
 
     // Block 2：Next State Logic
@@ -34,36 +32,26 @@ module game_fsm (
 
         case (state)
             `IDLE: begin
-                if (start)
-                    next_state = `NORMAL;
+                // TODO：收到 start 後進入 NORMAL
             end
 
             `NORMAL: begin
-                if (game_done || time_up)
-                    next_state = `RESULT;
-                else if (random_event == `POWER_EVENT)
-                    next_state = `FRENZY;
-                else if (random_event == `FREEZE_EVENT)
-                    next_state = `FREEZE;
+                // TODO：判斷遊戲是否結束
+                // TODO：判斷是否觸發特殊事件
             end
 
             `FRENZY: begin
-                if (game_done || time_up)
-                    next_state = `RESULT;
-                else if (event_done)
-                    next_state = `NORMAL;
+                // TODO：判斷遊戲是否結束
+                // TODO：事件結束後回到 NORMAL
             end
 
             `FREEZE: begin
-                if (game_done || time_up)
-                    next_state = `RESULT;
-                else if (event_done)
-                    next_state = `NORMAL;
+                // TODO：判斷遊戲是否結束
+                // TODO：事件結束後回到 NORMAL
             end
 
             `RESULT: begin
-                if (restart)
-                    next_state = `IDLE;
+                // TODO：收到 restart 後回到 IDLE
             end
 
             default: next_state = `IDLE;
@@ -75,24 +63,8 @@ module game_fsm (
         pull_force = 0;
         game_active = 0;
 
-        case (state)
-            `NORMAL: begin
-                pull_force = 3'sd1;
-                game_active = 1;
-            end
-            `FRENZY: begin
-                pull_force = 3'sd2;
-                game_active = 1;
-            end
-            `FREEZE: begin
-                pull_force = -3'sd1;
-                game_active = 1;
-            end
-            default: begin
-                pull_force = 0;
-                game_active = 0;
-            end
-        endcase
+        // TODO：根據 state 設定 pull_force
+        // TODO：設定遊戲是否正在進行
     end
 
 endmodule
