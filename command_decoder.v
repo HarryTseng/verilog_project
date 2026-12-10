@@ -16,11 +16,59 @@ module command_decoder (
 );
 
     always @(posedge clk) begin
-        // TODO：reset 時清除所有輸出
-        // TODO：每個 clock cycle 預設清除輸出
-        // TODO：rx_valid 為 1 時才解析指令
-        // TODO：根據指令產生對應的控制訊號
-        // TODO：忽略未定義的指令
+        // Reset 時清除所有控制訊號
+        if (reset) begin
+            start      <= 1'b0;
+            restart    <= 1'b0;
+            red_click  <= 1'b0;
+            blue_click <= 1'b0;
+        end
+
+        else begin
+
+            // 每個 clock 預設清除控制訊號
+            // 避免一次指令被重複執行
+            start      <= 1'b0;
+            restart    <= 1'b0;
+            red_click  <= 1'b0;
+            blue_click <= 1'b0;
+
+            // UART 收到有效資料時才解析指令
+            if (rx_valid) begin
+
+                case (rx_data)
+
+                    // 開始遊戲
+                    `CMD_START: begin
+                        start <= 1'b1;
+                    end
+
+                    // 紅隊點擊
+                    `CMD_RED: begin
+                        red_click <= 1'b1;
+                    end
+
+                    // 藍隊點擊
+                    `CMD_BLUE: begin
+                        blue_click <= 1'b1;
+                    end
+
+                    // 重新開始遊戲
+                    `CMD_RESTART: begin
+                        restart <= 1'b1;
+                    end
+
+                    // 忽略未定義的指令
+                    default: begin
+                        start      <= 1'b0;
+                        restart    <= 1'b0;
+                        red_click  <= 1'b0;
+                        blue_click <= 1'b0;
+                    end
+
+                endcase
+            end
+        end
     end
 
 endmodule

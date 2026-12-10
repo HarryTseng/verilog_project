@@ -12,11 +12,30 @@ module tick_generator #(
 
     reg [25:0] counter;
 
-    always @(posedge clk) begin
+    always @(posedge clk or posedge reset) begin
+
         // TODO：reset 時清除計數器
-        // TODO：每個 clock cycle 將 counter 加 1
-        // TODO：計數到 CLK_FREQ - 1 時歸零
-        // TODO：產生一個 clock cycle 的 tick_1s
+        if (reset) begin
+            counter <= 0;
+            tick_1s <= 1'b0;
+        end
+        
+        else begin
+
+            // 預設不產生 Pulse
+            tick_1s <= 1'b0;
+
+            // 經過一秒
+            if (counter == CLK_FREQ - 1) begin
+                counter <= 0;   // TODO：計數到 CLK_FREQ - 1 時歸零
+                tick_1s <= 1'b1;   // TODO：產生一個 clock cycle 的 tick_1s
+            end
+            // TODO：每個 clock cycle 將 counter 加 1
+            else begin
+                counter <= counter + 1;
+            end
+
+        end
     end
 
 endmodule
