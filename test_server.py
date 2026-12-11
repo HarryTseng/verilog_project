@@ -1,6 +1,10 @@
 import unittest
 
-from communication import CommunicationError, parse_status_line
+from communication import (
+    CommunicationError,
+    StatusFrameDecoder,
+    parse_status_frame,
+)
 from server import ApiError, GameService
 
 
@@ -64,14 +68,33 @@ class WebGameTests(unittest.TestCase):
         self.assertEqual(snapshot["game"]["winner"], 1)
         self.assertEqual(snapshot["game"]["mvp"]["nickname"], "紅隊玩家")
 
-    def test_status_record_validation(self):
-        status = parse_status_line(
-            '{"type":"status","position":100,"state":1,"remaining_time":60,'
-            '"event_time":0,"winner":0}'
-        )
+    def test_binary_status_frame_validation(self):
+        status = parse_status_frame(bytes((0xAA, 100, 1, 60, 0, 0)))
         self.assertEqual(status.position, 100)
         with self.assertRaises(CommunicationError):
-            parse_status_line('{"type":"status","position":256}')
+            parse_status_frame(bytes((0xAA, 201, 1, 60, 0, 0)))
+
+    def test_status_decoder_handles_noise_split_frames_and_marker_in_payload(self):
+        decoder = StatusFrameDecoder()
+        first_frame = bytes((0xAA, 100, 1, 60, 0, 0))
+        second_frame = bytes((0xAA, 0xAA, 2, 45, 5, 1))
+
+        self.assertEqual(decoder.feed(b"\x00" + first_frame[:3]), ([], []))
+        statuses, errors = decoder.feed(first_frame[3:] + second_frame)
+
+        self.assertEqual(errors, [])
+        self.assertEqual([status.position for status in statuses], [100, 170])
+        self.assertEqual(statuses[1].state, 2)
+
+    def test_status_decoder_recovers_after_invalid_frame(self):
+        decoder = StatusFrameDecoder()
+        invalid_frame = bytes((0xAA, 255, 1, 60, 0, 0))
+        valid_frame = bytes((0xAA, 100, 1, 60, 0, 0))
+
+        statuses, errors = decoder.feed(invalid_frame + valid_frame)
+
+        self.assertEqual(len(errors), 1)
+        self.assertEqual([status.position for status in statuses], [100])
 
 
 if __name__ == "__main__":
