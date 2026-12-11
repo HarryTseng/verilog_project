@@ -1,3 +1,4 @@
+
 // 整合所有 Module，負責各個 Module 之間的訊號傳遞。
 // SW[0]：Reset
 // SW[1]：Start
@@ -6,7 +7,12 @@
 
 `include "game_defs.vh"
 
-module top (
+module top #(
+    parameter CLK_FREQ = 50_000_000,
+    parameter BAUD_RATE = 115200,
+    parameter DEBOUNCE_CYCLES = 1_000_000,
+    parameter UPDATE_CYCLES = 5_000_000
+)(
     input MAX10_CLK1_50,
     input [1:0] KEY,
     input [9:0] SW,
@@ -72,20 +78,84 @@ module top (
     wire tx_busy;
     wire tx_done;
 
+    // Reset 同步暫存器
+    reg [1:0] reset_sync;
+
+    // 開關訊號同步暫存器
+    reg [3:1] sw_meta;
+    reg [3:1] sw_sync;
+
+    // 保存上一個 clock 的開關狀態
+    reg [3:1] sw_previous;
+
+    // 開關上升沿訊號
+    wire sw_start;
+    wire sw_restart;
+
+    // 操作模式
+    wire uart_mode;
+
+    // 使用 FPGA 板子提供的 50 MHz Clock
     assign clk = MAX10_CLK1_50;
 
-    // TODO：同步 SW 輸入訊號
-    // TODO：根據 SW[0] 產生 reset
-    // TODO：偵測 SW[1] 上升沿
-    // TODO：偵測 SW[2] 上升沿
-    // TODO：根據 SW[3] 選擇輸入來源
-    // TODO：測試模式使用 KEY 操作
-    // TODO：UART 模式使用 Command Decoder
-    // TODO：只有 IDLE 狀態才接受 start
-    // TODO：只有 RESULT 狀態才接受 restart
+    // Reset 非同步啟動、同步解除
+    // SW[0] 為 1 時立即 Reset
+    // SW[0] 為 0 時等待兩個 clock 解除 Reset
+    always @(posedge clk or posedge SW[0]) begin
+        if (SW[0]) begin
+            reset_sync <= 2'b11;
+        end
+        else begin
+            reset_sync <= {reset_sync[0], 1'b0};
+        end
+    end
+
+    assign reset = reset_sync[1];
+
+    // 同步外部開關訊號，降低亞穩態風險
+    // 同時保存前一個 clock 的開關狀態
+    always @(posedge clk or posedge reset) begin
+        if (reset) begin
+            sw_meta <= 3'b000;
+            sw_sync <= 3'b000;
+            sw_previous <= 3'b000;
+        end
+        else begin
+            sw_meta <= SW[3:1];
+            sw_sync <= sw_meta;
+            sw_previous <= sw_sync;
+        end
+    end
+
+    // 偵測 SW[1] 上升沿，產生一個 clock 的 Start 脈衝
+    assign sw_start = sw_sync[1] & ~sw_previous[1];
+
+    // 偵測 SW[2] 上升沿，產生一個 clock 的 Restart 脈衝
+    assign sw_restart = sw_sync[2] & ~sw_previous[2];
+
+    // SW[3]：選擇操作模式
+    // 0：實體按鈕測試模式
+    // 1：UART 手機操作模式
+    assign uart_mode = sw_sync[3];
+
+    // 根據模式選擇 Start 訊號來源
+    // 只有 IDLE 狀態才接受 Start
+    assign start = (state == `IDLE) &&
+                   (uart_mode ? cmd_start : sw_start);
+
+    // 根據模式選擇 Restart 訊號來源
+    // 只有 RESULT 狀態才接受 Restart
+    assign restart = (state == `RESULT) &&
+                     (uart_mode ? cmd_restart : sw_restart);
+
+    // 根據模式選擇紅隊及藍隊的點擊訊號
+    assign red_click = uart_mode ? cmd_red : key_red;
+    assign blue_click = uart_mode ? cmd_blue : key_blue;
 
     // 每秒脈衝產生器
-    tick_generator u_tick (
+    tick_generator #(
+        .CLK_FREQ(CLK_FREQ)
+    ) u_tick (
         .clk(clk),
         .reset(reset),
         .tick_1s(tick_1s)
@@ -147,7 +217,9 @@ module top (
     );
 
     // 板子按鈕處理
-    button_controller u_button (
+    button_controller #(
+        .DEBOUNCE_CYCLES(DEBOUNCE_CYCLES)
+    ) u_button (
         .clk(clk),
         .reset(reset),
         .key_n(KEY),
@@ -156,7 +228,10 @@ module top (
     );
 
     // UART 接收
-    uart_rx u_rx (
+    uart_rx #(
+        .CLK_FREQ(CLK_FREQ),
+        .BAUD_RATE(BAUD_RATE)
+    ) u_rx (
         .clk(clk),
         .reset(reset),
         .rx(UART_RX),
@@ -177,7 +252,9 @@ module top (
     );
 
     // 遊戲資訊封包
-    status_encoder u_status (
+    status_encoder #(
+        .UPDATE_CYCLES(UPDATE_CYCLES)
+    ) u_status (
         .clk(clk),
         .reset(reset),
         .position(position),
@@ -192,7 +269,10 @@ module top (
     );
 
     // UART 傳送
-    uart_tx u_tx (
+    uart_tx #(
+        .CLK_FREQ(CLK_FREQ),
+        .BAUD_RATE(BAUD_RATE)
+    ) u_tx (
         .clk(clk),
         .reset(reset),
         .tx_start(tx_start),
