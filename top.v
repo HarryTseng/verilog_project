@@ -74,15 +74,47 @@ module top (
 
     assign clk = MAX10_CLK1_50;
 
-    // TODO：同步 SW 輸入訊號
-    // TODO：根據 SW[0] 產生 reset
-    // TODO：偵測 SW[1] 上升沿
-    // TODO：偵測 SW[2] 上升沿
-    // TODO：根據 SW[3] 選擇輸入來源
-    // TODO：測試模式使用 KEY 操作
-    // TODO：UART 模式使用 Command Decoder
-    // TODO：只有 IDLE 狀態才接受 start
-    // TODO：只有 RESULT 狀態才接受 restart
+    // 1. 同步 SW[3:0] 輸入訊號（雙暫存器消除跨時脈亞穩態）
+    reg [3:0] sw_sync1;
+    reg [3:0] sw_sync2;
+
+    always @(posedge clk) begin
+        sw_sync1 <= SW[3:0];
+        sw_sync2 <= sw_sync1;
+    end
+
+    // 2. 根據 SW[0] 產生系統 Reset（高態動作 Active-High）
+    assign reset = sw_sync2[0];
+
+    // 3. 偵測 SW[1]（Start）與 SW[2]（Restart）上升沿（單一 clock 脈波）
+    reg sw1_prev;
+    reg sw2_prev;
+
+    always @(posedge clk or posedge reset) begin
+        if (reset) begin
+            sw1_prev <= 1'b0;
+            sw2_prev <= 1'b0;
+        end else begin
+            sw1_prev <= sw_sync2[1];
+            sw2_prev <= sw_sync2[2];
+        end
+    end
+
+    wire sw_start_pulse   = sw_sync2[1] & ~sw1_prev;
+    wire sw_restart_pulse = sw_sync2[2] & ~sw2_prev;
+
+    // 4. 根據 SW[3] 選擇輸入來源（0：測試模式，1：UART 模式）
+    wire mode_uart      = sw_sync2[3];
+    wire raw_start      = mode_uart ? cmd_start   : sw_start_pulse;
+    wire raw_restart    = mode_uart ? cmd_restart : sw_restart_pulse;
+    wire raw_red_click  = mode_uart ? cmd_red     : key_red;
+    wire raw_blue_click = mode_uart ? cmd_blue    : key_blue;
+
+    // 5. 狀態限制（註：若 game_defs.vh 中的狀態常數名稱不同，請對應替換）
+    assign start      = (state == `IDLE)   ? raw_start   : 1'b0;
+    assign restart    = (state == `RESULT) ? raw_restart : 1'b0;
+    assign red_click  = raw_red_click;
+    assign blue_click = raw_blue_click;
 
     // 每秒脈衝產生器
     tick_generator u_tick (
