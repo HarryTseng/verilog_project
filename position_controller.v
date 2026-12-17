@@ -49,11 +49,11 @@ module position_controller (
                 else
                     winner <= `DRAW;
             end else if (red_click ^ blue_click) begin
-                if (next_position <= `RED_END) begin
+                if (next_position <= 10'sd0) begin
                     position <= `RED_END;
                     winner <= `RED_WIN;
                     game_done <= 1'b1;
-                end else if (next_position >= `BLUE_END) begin
+                end else if (next_position >= 10'sd200 ) begin
                     position <= `BLUE_END;
                     winner <= `BLUE_WIN;
                     game_done <= 1'b1;
